@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
 @RestControllerAdvice
@@ -56,6 +57,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleFileTooLarge(MaxUploadSizeExceededException e) {
         ErrorCode code = ErrorCode.FILE_TOO_LARGE;
+        return ResponseEntity.status(code.getStatus()).body(ErrorResponse.of(code));
+    }
+
+    /**
+     * 없는 정적 파일·주소(/images/없는파일.jpg 등).
+     * 아래 Exception 처리기가 가로채면 500 + ERROR 로그가 되므로, 원래 의미대로 404로 돌려준다.
+     * 클라이언트 쪽 문제라 스택 트레이스 없이 한 줄만 남긴다.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException e) {
+        log.warn("리소스 없음: {}", e.getResourcePath());
+        ErrorCode code = ErrorCode.RESOURCE_NOT_FOUND;
         return ResponseEntity.status(code.getStatus()).body(ErrorResponse.of(code));
     }
 
