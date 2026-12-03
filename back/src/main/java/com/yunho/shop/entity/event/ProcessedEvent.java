@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
@@ -20,7 +21,7 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ProcessedEvent {
+public class ProcessedEvent implements Persistable<ProcessedEventId> {
 
     @EmbeddedId
     private ProcessedEventId processedEventId;
@@ -29,7 +30,30 @@ public class ProcessedEvent {
     @Column(name = "processed_at", updatable = false)
     private LocalDateTime processedAt;
 
+    /**
+     * new로 만든 객체만 true. DB에서 읽었거나 저장이 끝나면 false로 바꾼다.
+     * 항상 true로 두면 조회한 엔티티를 다시 save() 할 때도 INSERT가 나가 버린다.
+     */
+    @Transient
+    private boolean isNew = true;
+
     public ProcessedEvent(String eventId, String consumerGroup) {
         this.processedEventId = new ProcessedEventId(eventId, consumerGroup);
+    }
+
+    @Override
+    public ProcessedEventId getId() {
+        return processedEventId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
     }
 }
